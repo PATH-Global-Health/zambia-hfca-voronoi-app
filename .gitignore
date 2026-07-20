@@ -1,0 +1,19 @@
+# Track only the app and its runtime assets.
+*
+!.gitignore
+!.Rprofile
+!README.md
+!app.R
+!R/
+!R/**
+!www/
+!www/**
+!inst/
+!inst/extdata/
+!inst/extdata/**
+inst/extdata/.gitkeep
+!renv.lock
+!renv/
+renv/*
+!renv/activate.R
+!renv/settings.json

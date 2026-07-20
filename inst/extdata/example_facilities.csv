@@ -1,0 +1,26 @@
+org_unit_uid,name,lon,lat,total_cases,catchment_pop,province,district,type
+EXAMPLE0001,Example Health Facility 01,28.46503,-15.46733,0,4000,Lusaka,Lusaka,Health Post
+EXAMPLE0002,Example Health Facility 02,28.47143,-15.46407,0,4500,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0003,Example Health Facility 03,28.28437,-15.45138,30,5000,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0004,Example Health Facility 04,28.35132,-15.36552,83,5500,Lusaka,Lusaka,Health Post
+EXAMPLE0005,Example Health Facility 05,28.24085,-15.50709,168,6000,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0006,Example Health Facility 06,28.40476,-15.42296,286,6500,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0007,Example Health Facility 07,28.33369,-15.38345,385,7000,Lusaka,Lusaka,Health Post
+EXAMPLE0008,Example Health Facility 08,28.27555,-15.4102,600,7500,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0009,Example Health Facility 09,28.33499,-15.3408,960,8000,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0010,Example Health Facility 10,28.23591,-15.34607,1360,8500,Lusaka,Lusaka,Health Post
+EXAMPLE0011,Example Health Facility 11,28.33865,-15.37914,1755,9000,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0012,Example Health Facility 12,28.24201,-15.51464,1995,9500,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0013,Example Health Facility 13,28.34991,-15.37273,2600,10000,Lusaka,Lusaka,Health Post
+EXAMPLE0014,Example Health Facility 14,28.33059,-15.42296,3465,10500,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0015,Example Health Facility 15,28.41411,-15.40649,4620,11000,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0016,Example Health Facility 16,28.31368,-15.46105,5693,11500,Lusaka,Lusaka,Health Post
+EXAMPLE0017,Example Health Facility 17,28.39904,-15.3908,6240,12000,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0018,Example Health Facility 18,28.26182,-15.52703,8000,12500,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0019,Example Health Facility 19,28.37795,-15.47425,10140,13000,Lusaka,Lusaka,Health Post
+EXAMPLE0020,Example Health Facility 20,28.31122,-15.38546,162,13500,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0021,Example Health Facility 21,28.32622,-15.32219,1008,14000,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0022,Example Health Facility 22,28.45726,-15.46742,2175,14500,Lusaka,Lusaka,Health Post
+EXAMPLE0023,Example Health Facility 23,28.38605,-15.4228,4650,15000,Lusaka,Lusaka,Rural Health Centre
+EXAMPLE0024,Example Health Facility 24,28.37998,-15.39729,8680,15500,Lusaka,Lusaka,Urban Health Centre
+EXAMPLE0025,Example Health Facility 25,28.26455,-15.45372,528,16000,Lusaka,Lusaka,Health Post
