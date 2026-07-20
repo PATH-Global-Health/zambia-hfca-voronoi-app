@@ -156,8 +156,8 @@ ui <- page_navbar(
   ),
 
   nav_spacer(),
-  nav_item(tags$a(href = "https://www.nmec.org.zm/", target = "_blank",
-                  rel = "noopener", "NMEC ↗"))
+  nav_item(tags$a(href = "https://github.com/PATH-Global-Health/zambia-hfca-voronoi-app",
+                  target = "_blank", rel = "noopener", "GitHub ↗"))
 )
 
 # ── Server ────────────────────────────────────────────────────────────────────

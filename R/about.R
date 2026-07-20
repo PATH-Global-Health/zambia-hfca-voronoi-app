@@ -67,6 +67,15 @@ getting_started_ui <- function() {
         downloadButton("gs_template", "Download the example template (.csv)")
       ),
 
+      bslib::card(
+        bslib::card_header(bsicons::bs_icon("github"), " Source code & access"),
+        tags$p("The source code is maintained in the ",
+          tags$a(href = "https://github.com/PATH-Global-Health/zambia-hfca-voronoi-app",
+                 target = "_blank", rel = "noopener", "private GitHub repository"), "."),
+        tags$p("To request access, sign in to GitHub and contact the PATH project ",
+               "administrator with your GitHub username.")
+      ),
+
       tags$h4(class = "mt-3 mb-2", "How to use it"),
       bslib::layout_columns(
         col_widths = c(4, 4, 4),
