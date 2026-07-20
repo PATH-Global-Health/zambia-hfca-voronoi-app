@@ -257,7 +257,7 @@ mod_upload_server <- function(id, boundaries) {
         tags$div(class = "card-body",
           tags$p(class = "step-help",
                  "Each point is a facility coloured by its quality-check status. ",
-                 "Zoom and click to investigate."),
+                 "Use the layer control to show one or more statuses."),
           shinycssloaders::withSpinner(
             leaflet::leafletOutput(ns("facility_map"), height = "450px"))
         )

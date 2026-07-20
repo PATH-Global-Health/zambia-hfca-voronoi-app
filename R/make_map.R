@@ -144,10 +144,8 @@ qa_status <- function(cleaning_decision) {
 
 make_qa_facility_map <- function(cleaning_review, districts = NULL) {
   cr <- cleaning_review[!is.na(cleaning_review$lon) & !is.na(cleaning_review$lat), ]
-  status <- factor(qa_status(cr$cleaning_decision), levels = QA_STATUS_LEVELS)
-  cols <- unname(QA_STATUS_COLOURS[as.character(status)])
-
-  popup <- sprintf(
+  cr$qa_status <- factor(qa_status(cr$cleaning_decision), levels = QA_STATUS_LEVELS)
+  cr$popup <- sprintf(
     "<b>%s</b><br/>%s<br/>%s, %s<br/>Cases: %s · Catchment pop: %s",
     cr$name, cr$cleaning_decision, cr$reported_district, cr$reported_province,
     format(cr$total_cases, big.mark = ","), format(cr$catchment_pop, big.mark = ",")
@@ -159,11 +157,20 @@ make_qa_facility_map <- function(cleaning_review, districts = NULL) {
     m <- m |> leaflet::addPolylines(data = sf::st_geometry(districts),
                                     color = "#888888", weight = 1, opacity = 0.5)
   }
+  for (status in QA_STATUS_LEVELS) {
+    points <- cr[cr$qa_status == status, ]
+    if (nrow(points)) {
+      m <- m |> leaflet::addCircleMarkers(
+        data = points, lng = ~lon, lat = ~lat, radius = 4, weight = 1, stroke = TRUE,
+        color = "#333333", fillColor = QA_STATUS_COLOURS[[status]], fillOpacity = 0.85,
+        label = lapply(points$popup, htmltools::HTML), group = status
+      )
+    }
+  }
   m |>
-    leaflet::addCircleMarkers(
-      lng = ~lon, lat = ~lat, radius = 4, weight = 1, stroke = TRUE,
-      color = "#333333", fillColor = cols, fillOpacity = 0.85,
-      label = lapply(popup, htmltools::HTML)
+    leaflet::addLayersControl(
+      overlayGroups = QA_STATUS_LEVELS,
+      options = leaflet::layersControlOptions(collapsed = FALSE)
     ) |>
     leaflet::addLegend(position = "bottomright",
                        colors = unname(QA_STATUS_COLOURS), labels = QA_STATUS_LEVELS,
