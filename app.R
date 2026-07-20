@@ -75,6 +75,7 @@ ui <- page_navbar(
     tags$span(class = "brand-sub", "Zambia NMEC · SNT 2026")
   ),
   theme = nmec_theme,
+  fluid = FALSE,
   header = tagList(tags$head(tags$style(app_css)), partner_bar),
   id = "workflow",
 
@@ -157,7 +158,8 @@ ui <- page_navbar(
 
   nav_spacer(),
   nav_item(tags$a(href = "https://github.com/PATH-Global-Health/zambia-hfca-voronoi-app",
-                  target = "_blank", rel = "noopener", "GitHub ↗"))
+                  target = "_blank", rel = "noopener", title = "View source on GitHub",
+                  `aria-label` = "View source on GitHub", bsicons::bs_icon("github")))
 )
 
 # ── Server ────────────────────────────────────────────────────────────────────

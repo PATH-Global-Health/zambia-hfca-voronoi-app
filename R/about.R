@@ -68,12 +68,11 @@ getting_started_ui <- function() {
       ),
 
       bslib::card(
-        bslib::card_header(bsicons::bs_icon("github"), " Source code & access"),
-        tags$p("The source code is maintained in the ",
+        bslib::card_header(bsicons::bs_icon("github"), " Source code"),
+        tags$p("The source code is public on ",
           tags$a(href = "https://github.com/PATH-Global-Health/zambia-hfca-voronoi-app",
-                 target = "_blank", rel = "noopener", "private GitHub repository"), "."),
-        tags$p("To request access, sign in to GitHub and contact the PATH project ",
-               "administrator with your GitHub username.")
+                 target = "_blank", rel = "noopener", "GitHub"), ". You can copy or ",
+          "clone it and run the app locally in R.")
       ),
 
       tags$h4(class = "mt-3 mb-2", "How to use it"),
