@@ -52,6 +52,12 @@ mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
         showNotification("Upload and run the quality checks first.", type = "warning")
         result_val(NULL); return()
       }
+      n_bad_cases <- qa$summary$n[qa$summary$metric == "dropped_cases_invalid"]
+      if (length(n_bad_cases) && n_bad_cases > 0) {
+        showNotification("Correct missing or negative total_cases values before tessellating.",
+                         type = "error", duration = NULL)
+        result_val(NULL); return()
+      }
       scope <- scope_reactive()
       if (scope$level != "country" && length(scope$selected) == 0) {
         showNotification("Select at least one area for the chosen scope.", type = "warning")

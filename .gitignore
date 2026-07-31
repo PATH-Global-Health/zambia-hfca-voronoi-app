@@ -11,6 +11,8 @@
 !inst/
 !inst/extdata/
 !inst/extdata/**
+!tests/
+!tests/regression-voronoi-holes.R
 inst/extdata/.gitkeep
 !renv.lock
 !renv/
