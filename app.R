@@ -76,7 +76,8 @@ ui <- page_navbar(
   ),
   theme = nmec_theme,
   fluid = FALSE,
-  header = tagList(tags$head(tags$style(app_css)), partner_bar),
+  header = tagList(tags$head(tags$style(app_css), tags$script(src = "recovery.js")),
+                   partner_bar),
   id = "workflow",
 
   nav_panel(
@@ -103,6 +104,7 @@ ui <- page_navbar(
           ),
           accordion_panel(
             "Upload facilities", icon = bsicons::bs_icon("upload"),
+            uiOutput("recovery_controls"),
             mod_upload_input_ui("upload")
           )
         )
@@ -171,12 +173,127 @@ server <- function(input, output, session) {
     content  = function(file) readr::write_csv(make_example_template(), file)
   )
 
+  recovery_meta <- reactiveVal(NULL)
+  restored_data <- reactiveVal(NULL)
+  pending_restore <- reactiveVal(NULL)
+  restore_run <- reactiveVal(NULL)
+
+  observeEvent(input$recovery_available, recovery_meta(input$recovery_available))
+  output$recovery_controls <- renderUI(recovery_controls_ui(recovery_meta()))
+  observeEvent(input$recovery_restore_button,
+               session$sendCustomMessage("hfca-recovery-load", list()))
+  observeEvent(input$recovery_clear_button, {
+    session$sendCustomMessage("hfca-recovery-clear", list())
+    showNotification("Saved session cleared.", type = "message")
+  })
+  observeEvent(input$recovery_error, {
+    showNotification("This browser could not save the session.",
+                     type = "warning", duration = NULL)
+  })
+
   # boundaries is a reactive: bundled Zambia by default, or a user upload.
   boundaries <- mod_boundary_server("boundary", bundled_boundaries)
-  qa_result  <- mod_upload_server("upload", boundaries)
+  qa_result  <- mod_upload_server("upload", boundaries, restored_data)
   scope      <- mod_scope_server("scope", boundaries)
-  preview    <- mod_preview_server("preview", qa_result, scope, boundaries)
+  preview    <- mod_preview_server("preview", qa_result, scope, boundaries,
+                                   restore_run)
   mod_downloads_server("downloads", preview, scope, qa_result)
+
+  current_recovery_settings <- reactive({
+    level <- input[["scope-level"]] %||% "country"
+    selected <- switch(level,
+      province = input[["scope-provinces"]] %||% character(0),
+      district = input[["scope-districts"]] %||% character(0),
+      character(0)
+    )
+    list(
+      qa = list(
+        enable_snap = isTRUE(input[["upload-enable_snap"]]),
+        snap_distance_m = input[["upload-snap_distance_m"]] %||% 2000,
+        proximity_threshold_m = input[["upload-proximity_threshold_m"]] %||% 100,
+        enable_exact_merge = isTRUE(input[["upload-enable_exact_merge"]])
+      ),
+      scope = list(level = level, selected = selected,
+                   data_only = isTRUE(input[["scope-data_only"]])),
+      tessellation = list(
+        min_dist = input[["preview-min_dist"]] %||% 0,
+        clip = input[["preview-clip"]] %||% "district",
+        view_mode = input[["preview-view_mode"]] %||% "static",
+        show_facilities = isTRUE(input[["preview-show_facilities"]])
+      )
+    )
+  })
+
+  observe({
+    q <- qa_result(); settings <- current_recovery_settings()
+    req(q, q$mapped_input)
+    # ponytail: custom boundary files are not persisted; use external storage if
+    # cross-boundary recovery becomes a real requirement.
+    req(identical(input[["boundary-source"]] %||% "bundled", "bundled"))
+    session$sendCustomMessage(
+      "hfca-recovery-save",
+      make_recovery_payload(q$mapped_input, settings)
+    )
+  })
+
+  observeEvent(input$recovery_restore, {
+    restored <- tryCatch(
+      parse_recovery_payload(input$recovery_restore),
+      error = function(e) {
+        showNotification(conditionMessage(e), type = "error", duration = NULL)
+        NULL
+      }
+    )
+    if (is.null(restored)) return()
+
+    s <- restored$settings
+    pending_restore(s)
+    updateRadioButtons(session, "boundary-source", selected = "bundled")
+    restored_data(restored$data)
+    nav_select("workflow", "data")
+    session$onFlushed(function() {
+      updateCheckboxInput(session, "upload-enable_snap", value = s$qa$enable_snap)
+      updateNumericInput(session, "upload-snap_distance_m", value = s$qa$snap_distance_m)
+      updateNumericInput(session, "upload-proximity_threshold_m",
+                         value = s$qa$proximity_threshold_m)
+      updateCheckboxInput(session, "upload-enable_exact_merge",
+                          value = s$qa$enable_exact_merge)
+      updateRadioButtons(session, "scope-level", selected = s$scope$level)
+      updateCheckboxInput(session, "scope-data_only", value = s$scope$data_only)
+      updateNumericInput(session, "preview-min_dist", value = s$tessellation$min_dist)
+      updateRadioButtons(session, "preview-clip", selected = s$tessellation$clip)
+      updateRadioButtons(session, "preview-view_mode", selected = s$tessellation$view_mode)
+      updateCheckboxInput(session, "preview-show_facilities",
+                          value = s$tessellation$show_facilities)
+      session$onFlushed(function() {
+        if (s$scope$level == "province")
+          updateSelectInput(session, "scope-provinces", selected = s$scope$selected)
+        if (s$scope$level == "district")
+          updateSelectInput(session, "scope-districts", selected = s$scope$selected)
+      }, once = TRUE)
+    }, once = TRUE)
+    showNotification("Saved session restored.", type = "message")
+  })
+
+  observe({
+    wanted <- pending_restore(); q <- qa_result(); req(wanted, q)
+    current <- normalize_recovery_settings(current_recovery_settings())
+    if (identical(current, wanted)) {
+      pending_restore(NULL)
+      n_bad_cases <- q$summary$n[q$summary$metric == "dropped_cases_invalid"]
+      if (length(n_bad_cases) && n_bad_cases > 0) {
+        nav_select("workflow", "data")
+        showNotification(
+          "Saved data restored. Correct missing or negative cases before mapping.",
+          type = "warning", duration = NULL
+        )
+        return()
+      }
+      restore_run(Sys.time())
+      nav_select("workflow", "map")
+      showNotification("Rebuilding the saved map.", type = "message")
+    }
+  })
 
   # Auto-expand the Downloads section once a tessellation result exists.
   observeEvent(preview(), {

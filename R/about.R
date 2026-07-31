@@ -135,7 +135,10 @@ getting_started_ui <- function() {
           bslib::card_header(bsicons::bs_icon("shield-check"), " Notes & methods"),
           tags$p(
             "Uploaded data is processed only within your active session and is ",
-            "not stored. Catchments are delineated using Voronoi tessellation; ",
+            "not sent to external storage. After quality checks, the mapped facility ",
+            "table and workflow settings are saved in this browser for seven days so ",
+            "the session can be recovered after a refresh. Catchments are delineated ",
+            "using Voronoi tessellation; ",
             "walking times use the Malaria Atlas Project friction surface with a ",
             "gridded population layer."),
           tags$p(class = "text-muted mb-0",

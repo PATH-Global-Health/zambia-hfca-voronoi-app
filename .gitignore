@@ -13,6 +13,8 @@
 !inst/extdata/**
 !tests/
 !tests/regression-voronoi-holes.R
+!tests/regression-session-recovery.R
+!tests/regression-session-recovery.mjs
 inst/extdata/.gitkeep
 !renv.lock
 !renv/

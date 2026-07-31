@@ -39,14 +39,16 @@ mod_preview_output_ui <- function(id) {
   )
 }
 
-mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
+mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries,
+                               restore_trigger = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+    if (is.null(restore_trigger)) restore_trigger <- reactive(NULL)
 
     # reactiveVal (not eventReactive) so it is genuinely NULL before the first
     # run — lets the downloads module distinguish "no result yet" cleanly.
     result_val <- reactiveVal(NULL)
-    observeEvent(input$run, {
+    run_preview <- function() {
       qa <- qa_reactive()
       if (is.null(qa)) {
         showNotification("Upload and run the quality checks first.", type = "warning")
@@ -81,7 +83,9 @@ mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
       v <- annotate_merges(v, facilities)
       result_val(list(v_result = v, districts = fb$districts,
                       provinces = fb$provinces, facilities = facilities))
-    })
+    }
+    observeEvent(input$run, run_preview())
+    observeEvent(restore_trigger(), run_preview(), ignoreInit = TRUE)
     result <- reactive({
       res <- result_val()
       if (!is.null(res)) res$show_facilities <- isTRUE(input$show_facilities)

@@ -53,17 +53,18 @@ mod_upload_review_ui <- function(id) {
 
 # ── Server ────────────────────────────────────────────────────────────────────
 # boundaries: a reactive returning list(districts, provinces) (bundled or uploaded).
-mod_upload_server <- function(id, boundaries) {
+mod_upload_server <- function(id, boundaries, restored_data = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+    if (is.null(restored_data)) restored_data <- reactive(NULL)
 
     output$template <- downloadHandler(
       filename = function() "hfca_example_facilities.csv",
       content  = function(file) readr::write_csv(make_example_template(), file)
     )
 
-    raw <- reactive({
-      req(input$file)
+    uploaded_raw <- reactive({
+      if (is.null(input$file)) return(NULL)
       tryCatch(
         parse_upload(input$file$datapath, tools::file_ext(input$file$name)),
         error = function(e) {
@@ -71,6 +72,10 @@ mod_upload_server <- function(id, boundaries) {
           NULL
         }
       )
+    })
+    raw <- reactive({
+      uploaded <- uploaded_raw()
+      if (!is.null(uploaded)) uploaded else restored_data()
     })
 
     detected <- reactive({ req(raw()); detect_columns(names(raw())) })
@@ -169,22 +174,25 @@ mod_upload_server <- function(id, boundaries) {
     })
 
     # ── apply mapping on confirm ─────────────────────────────────────────────
-    mapped <- eventReactive(input$confirm, {
+    mapped <- reactiveVal(NULL)
+    observeEvent(input$file, mapped(NULL), ignoreInit = TRUE)
+    observeEvent(restored_data(), mapped(restored_data()), ignoreInit = TRUE)
+    observeEvent(input$confirm, {
       req(raw())
       v <- mapping_validity()
       if (!v$ok) {
         showNotification("Fix the column mapping before running checks.",
                          type = "error")
-        return(NULL)
+        return()
       }
       m <- cur_mapping(); m <- m[nzchar(m)]
       res <- apply_mapping(raw(), m)
       if (!res$ok) {
         showNotification(paste(res$errors, collapse = " "),
                          type = "error", duration = NULL)
-        return(NULL)
+        return()
       }
-      res$data
+      mapped(res$data)
     })
 
     # ── run QA (reacts to mapped data + options) ─────────────────────────────
@@ -192,12 +200,14 @@ mod_upload_server <- function(id, boundaries) {
       md <- mapped()
       if (is.null(md)) return(NULL)
       withProgress(message = "Running quality checks…", value = 0.5, {
-        run_upload_qa(md, boundaries(), opts = list(
+        res <- run_upload_qa(md, boundaries(), opts = list(
           enable_snap        = isTRUE(input$enable_snap),
           snap_distance_m    = input$snap_distance_m %||% 2000,
           proximity_threshold_m = input$proximity_threshold_m %||% 100,
           enable_exact_merge = isTRUE(input$enable_exact_merge)
         ))
+        res$mapped_input <- md
+        res
       })
     })
 
