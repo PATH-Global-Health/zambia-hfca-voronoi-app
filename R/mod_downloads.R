@@ -53,7 +53,8 @@ mod_downloads_server <- function(id, result_reactive, scope_reactive, qa_reactiv
     v_result <- reactive({ req(result_reactive()); result_reactive()$v_result })
     map_plot <- reactive({
       res <- result_reactive(); req(res)
-      make_hfca_map(res$v_result, provinces = res$provinces, districts = res$districts)
+      make_hfca_map(res$v_result, provinces = res$provinces, districts = res$districts,
+                    facilities = if (isTRUE(res$show_facilities)) res$facilities)
     })
 
     # File extension per output type (for the download filename).
