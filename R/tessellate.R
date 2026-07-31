@@ -44,8 +44,7 @@ run_tessellation <- function(facilities, districts, min_dist = 0,
 }
 
 # Tessellate all in-scope facilities together and clip to the union of the
-# selected districts. Each cell keeps its own facility's admin. Uses the same
-# correct cell->point assignment as create_voronoi (st_nearest_feature).
+# selected districts. Each cell keeps its own facility's admin.
 tessellate_to_selection <- function(facilities, districts, min_dist = 0) {
   if (nrow(facilities) == 0 || nrow(districts) == 0) return(NULL)
   boundary <- sf::st_union(sf::st_geometry(districts))
@@ -76,10 +75,8 @@ tessellate_to_selection <- function(facilities, districts, min_dist = 0) {
 
   if (nrow(cs_v) == 1) return(cs_v |> sf::st_set_geometry(boundary))
 
-  pts   <- sf::st_geometry(sf::st_as_sf(cs_v))
-  cells <- sf::st_collection_extract(sf::st_voronoi(sf::st_combine(pts)))
-  cell_for_point <- sf::st_nearest_feature(pts, cells)
-  v <- sf::st_intersection(cells[cell_for_point], boundary)
+  pts <- sf::st_geometry(sf::st_as_sf(cs_v))
+  v <- .voronoi_cells(pts, boundary)
 
   dplyr::select(cs_v, -geometry) |>
     sf::st_set_geometry(v)

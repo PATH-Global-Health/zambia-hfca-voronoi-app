@@ -29,6 +29,19 @@ zone_colours <- c("#f2f2f2", "#cccccc", "#fecc5c", "#f74436", "#ab0e02")
 names(zone_colours) <- zone_levels
 
 # ── VORONOI CONSTRUCTION FUNCTIONS ────────────────────────────────────────────
+# Build and clip cells in a planar CRS. Supplying the boundary envelope prevents
+# GEOS's default point-based extent from leaving the edge of a district uncovered.
+.voronoi_cells <- function(points, boundary) {
+  output_crs <- sf::st_crs(boundary)
+  work_crs <- if (isTRUE(sf::st_is_longlat(boundary))) 3857 else output_crs
+  points <- sf::st_transform(points, work_crs)
+  boundary <- sf::st_transform(boundary, work_crs)
+  cells <- sf::st_collection_extract(sf::st_voronoi(
+    sf::st_combine(points), envelope = sf::st_as_sfc(sf::st_bbox(boundary))))
+  cell_for_point <- sf::st_nearest_feature(points, cells)
+  sf::st_transform(sf::st_intersection(cells[cell_for_point], boundary), output_crs)
+}
+
 # Tessellate one district: each facility gets a polygon clipped to the district
 # boundary. Facilities closer than min_dist metres are merged before tessellation
 # (set min_dist = 0 to keep all distinct points, matching the 2026-02-13 run).
@@ -86,10 +99,8 @@ create_voronoi <- function(case_data,
   # each cell to the generator point it contains (via st_nearest_feature — each
   # point lies inside exactly its own cell) so attributes stay with the correct
   # polygon. Counts/zones/totals are unaffected; geometry is now correct.
-  pts   <- sf::st_geometry(sf::st_as_sf(cs_v))
-  cells <- sf::st_collection_extract(sf::st_voronoi(sf::st_combine(pts)))
-  cell_for_point <- sf::st_nearest_feature(pts, cells)
-  v <- sf::st_intersection(cells[cell_for_point], sf::st_geometry(shp))
+  pts <- sf::st_geometry(sf::st_as_sf(cs_v))
+  v <- .voronoi_cells(pts, sf::st_geometry(shp))
 
   dplyr::select(cs_v, -geometry) |>
     sf::st_set_geometry(v)
