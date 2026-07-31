@@ -10,8 +10,8 @@
 
 # Exact column order/types of voronoi_2025_complete.rds.
 PIPELINE_RDS_COLS <- c("org_unit_uid", "year", "catchment_pop", "total_cases",
-                       "cases_per_1000", "inc_zone", "geo_province",
-                       "geo_district")
+                       "facility_cases", "community_cases", "cases_per_1000",
+                       "inc_zone", "geo_province", "geo_district")
 
 # Ensure the active geometry column is named "geometry" (matches the reference).
 .standardize_geometry <- function(v) {
@@ -26,6 +26,7 @@ PIPELINE_RDS_COLS <- c("org_unit_uid", "year", "catchment_pop", "total_cases",
 # Pipeline-compatible RDS: exactly the voronoi_2025_complete.rds schema.
 export_pipeline_rds <- function(v_result, path) {
   v <- .standardize_geometry(v_result)
+  v[setdiff(PIPELINE_RDS_COLS, names(v))] <- NA_real_
   v <- v[, c(PIPELINE_RDS_COLS, "geometry")]      # geometry sticky/last
   saveRDS(v, path)
   invisible(path)
@@ -34,6 +35,7 @@ export_pipeline_rds <- function(v_result, path) {
 # Annotated RDS: pipeline schema plus the polygon-level merge audit columns.
 export_annotated_rds <- function(v_result, path) {
   v <- .standardize_geometry(v_result)
+  v[setdiff(PIPELINE_RDS_COLS, names(v))] <- NA_real_
   audit <- intersect(c("n_facilities_merged", "retained_org_unit_uid",
                        "merged_org_unit_uids", "merge_note"), names(v))
   v <- v[, c(PIPELINE_RDS_COLS, audit, "geometry")]
@@ -101,7 +103,7 @@ export_map <- function(plot, path, format = c("png", "pdf"),
                        width = 12, height = 10, dpi = 300) {
   format <- match.arg(format)
   ggplot2::ggsave(path, plot = plot, device = format,
-                  width = width, height = height, dpi = dpi)
+                  width = width, height = height, dpi = dpi, bg = "white")
   invisible(path)
 }
 

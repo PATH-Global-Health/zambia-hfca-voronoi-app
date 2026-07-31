@@ -23,6 +23,9 @@ mod_preview_controls_ui <- function(id) {
       choices = c("Static (report style)" = "static",
                   "Interactive (zoom, facilities)" = "interactive"),
       selected = "static"),
+    checkboxInput(ns("show_facilities"),
+                  "Show facility points on the static map and export",
+                  value = FALSE),
     actionButton(ns("run"), "Run tessellation", class = "btn-success")
   )
 }
@@ -56,7 +59,8 @@ mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
       }
 
       fb <- filter_boundaries(boundaries(), scope$level, scope$selected)
-      facilities <- qa$facilities
+      facilities <- qa$facilities |>
+        dplyr::filter(district %in% fb$districts$district)
       if (isTRUE(scope$data_only)) fb <- restrict_to_data(fb, facilities)
 
       v <- withProgress(message = "Building Voronoi polygons…", value = 0.4, {
@@ -72,7 +76,11 @@ mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
       result_val(list(v_result = v, districts = fb$districts,
                       provinces = fb$provinces, facilities = facilities))
     })
-    result <- reactive(result_val())
+    result <- reactive({
+      res <- result_val()
+      if (!is.null(res)) res$show_facilities <- isTRUE(input$show_facilities)
+      res
+    })
 
     # Swap the map widget based on the static/interactive toggle.
     output$map_area <- renderUI({
@@ -87,7 +95,8 @@ mod_preview_server <- function(id, qa_reactive, scope_reactive, boundaries) {
     output$map_static <- renderPlot({
       res <- result(); req(res)
       make_hfca_map(res$v_result, provinces = res$provinces,
-                    districts = res$districts)
+                    districts = res$districts,
+                    facilities = if (res$show_facilities) res$facilities)
     })
 
     output$map_leaflet <- leaflet::renderLeaflet({

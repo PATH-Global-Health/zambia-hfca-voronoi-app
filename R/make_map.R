@@ -9,11 +9,11 @@
 # zone_colours / zone_levels come from R/voronoi.R.
 
 make_hfca_map <- function(v_result, provinces = NULL, districts = NULL,
-                          title = NULL) {
+                          facilities = NULL, title = NULL) {
   p <- ggplot2::ggplot() +
     ggplot2::geom_sf(
       data = v_result, ggplot2::aes(fill = inc_zone),
-      colour = "#33333340", linewidth = 0.1
+      colour = "#33333340", linewidth = 0.1, show.legend = TRUE
     )
 
   if (!is.null(districts) && nrow(districts) > 0) {
@@ -28,6 +28,12 @@ make_hfca_map <- function(v_result, provinces = NULL, districts = NULL,
                        fill = "transparent", linewidth = 1.2, colour = "white") +
       ggplot2::geom_sf(data = sf::st_geometry(provinces),
                        fill = "transparent", linewidth = 0.4, colour = "black")
+  }
+  if (!is.null(facilities) && nrow(facilities) > 0) {
+    p <- p + ggplot2::geom_point(
+      data = facilities, ggplot2::aes(x = lon, y = lat),
+      shape = 21, size = 1.5, stroke = 0.4, colour = "white", fill = "#1B7A3E"
+    )
   }
 
   p <- p +
