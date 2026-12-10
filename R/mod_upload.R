@@ -46,6 +46,7 @@ mod_upload_review_ui <- function(id) {
   tagList(
     uiOutput(ns("warnings")),
     uiOutput(ns("summary_card")),
+    uiOutput(ns("outside_review")),
     uiOutput(ns("facility_map_card")),
     uiOutput(ns("review_panel"))
   )
@@ -256,6 +257,63 @@ mod_upload_server <- function(id, boundaries, restored_data = NULL) {
           item("cases_retained", "cases retained")
         )
       )
+    })
+
+    # ── per-facility outside-boundary decisions ─────────────────────────────
+    output$outside_review <- renderUI({
+      res <- qa(); req(res)
+      outside <- res$cleaning_review |>
+        dplyr::filter(outside_boundaries_pre_snap)
+      if (!nrow(outside)) return(NULL)
+
+      default_label <- if (isTRUE(input$enable_snap)) {
+        paste0("Accept automatic recommendation (snap within ",
+               format(input$snap_distance_m %||% 2000, big.mark = ","), " m; otherwise exclude)")
+      } else {
+        "Accept automatic recommendation (exclude)"
+      }
+      rows <- lapply(seq_len(nrow(outside)), function(i) {
+        row <- outside[i, ]
+        distance <- row$distance_to_nearest_district_m
+        tags$tr(
+          tags$td(tags$strong(row$name), tags$br(), tags$small(row$org_unit_uid)),
+          tags$td(if (is.na(distance)) "—" else paste0(format(round(distance), big.mark = ","), " m")),
+          tags$td(selectInput(
+            ns(paste0("outside_action_", row$.row_id)), NULL,
+            choices = c(stats::setNames("", default_label),
+                        "Snap to nearest district and retain" = "snap",
+                        "Exclude from outputs" = "exclude"),
+            selected = row$outside_action_override %||% "", width = "100%"
+          ))
+        )
+      })
+
+      div(class = "card card-body mb-3",
+        tags$h4("Review facilities outside boundaries"),
+        tags$p(class = "step-help",
+          "Accept the automatic recommendation, or override it for each facility. ",
+          "A manual snap may exceed the global distance because it is explicitly reviewed; ",
+          "the movement is recorded in the cleaning review."),
+        tags$table(class = "table table-condensed",
+          tags$thead(tags$tr(tags$th("Facility"), tags$th("Nearest boundary"),
+                             tags$th("Decision"))),
+          tags$tbody(rows)),
+        actionButton(ns("apply_outside_actions"), "Apply facility decisions",
+                     class = "btn-primary")
+      )
+    })
+
+    observeEvent(input$apply_outside_actions, {
+      md <- mapped(); res <- qa(); req(md, res)
+      outside <- res$cleaning_review |>
+        dplyr::filter(outside_boundaries_pre_snap)
+      if (!".outside_action" %in% names(md)) md$.outside_action <- NA_character_
+      for (row_id in outside$.row_id) {
+        action <- input[[paste0("outside_action_", row_id)]] %||% ""
+        md$.outside_action[row_id] <- if (nzchar(action)) action else NA_character_
+      }
+      mapped(md)
+      showNotification("Facility decisions applied.", type = "message")
     })
 
     # ── facility-location preview map (interactive) ──────────────────────────
