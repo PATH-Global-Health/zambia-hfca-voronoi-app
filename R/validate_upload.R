@@ -174,6 +174,9 @@ check_coordinate_sanity <- function(tbl, bbox = NULL) {
 # boundaries (list(districts, provinces)). Produces the cleaned facility table
 # ready for tessellation plus all review tables and a summary.
 #
+# A mapped input may carry `.outside_action` values ("snap" or "exclude") from
+# the review UI. They override the global snap setting for that row.
+#
 # opts: enable_snap (FALSE), snap_distance_m (2000), proximity_threshold_m (100),
 #       proximity_review_thresholds_m (c(50,100,200,500)),
 #       enable_exact_merge (FALSE).
@@ -189,6 +192,8 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
 
   tbl <- tibble::as_tibble(mapped_tbl)
   tbl$.row_id <- seq_len(nrow(tbl))
+  if (!".outside_action" %in% names(tbl)) tbl$.outside_action <- NA_character_
+  tbl$.outside_action[!tbl$.outside_action %in% c("snap", "exclude")] <- NA_character_
   if (!"name" %in% names(tbl)) tbl$name <- NA_character_
   tbl$name <- dplyr::coalesce(tbl$name, tbl$org_unit_uid)
 
@@ -209,13 +214,25 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
     geocoded, districts, snap_distance_m = o$snap_distance_m
   )
 
-  # Resolve snapping: only when the user opted in AND the point is within the
-  # snap distance. Otherwise the outside-boundary row stays "outside".
+  # Resolve snapping. A per-row choice overrides the global setting; an explicit
+  # snap is already manually reviewed, so it is not limited by the auto-snap
+  # distance. Otherwise the outside-boundary row stays "outside".
   geocoded <- geocoded |>
     dplyr::left_join(snap_tbl, by = ".row_id") |>
     dplyr::mutate(
-      snapped_inside_admin = o$enable_snap &
-        spatial_admin_missing & tidyr::replace_na(within_snap_distance, FALSE),
+      outside_boundaries_pre_snap = spatial_admin_missing,
+      outside_action_override = .outside_action,
+      snapped_inside_admin = spatial_admin_missing & (
+        tidyr::replace_na(.outside_action == "snap", FALSE) |
+          (is.na(.outside_action) & o$enable_snap &
+             tidyr::replace_na(within_snap_distance, FALSE))
+      ),
+      outside_action = dplyr::case_when(
+        !outside_boundaries_pre_snap ~ NA_character_,
+        !is.na(.outside_action) ~ .outside_action,
+        snapped_inside_admin ~ "snap",
+        TRUE ~ "exclude"
+      ),
       lon = dplyr::if_else(snapped_inside_admin, snapped_lon, lon),
       lat = dplyr::if_else(snapped_inside_admin, snapped_lat, lat),
       spatial_province = dplyr::if_else(snapped_inside_admin, nearest_province, spatial_province),
@@ -232,6 +249,8 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
         dplyr::select(.row_id, lon_g = lon, lat_g = lat,
                       reported_province, reported_district,
                       spatial_province, spatial_district, spatial_admin_missing,
+                      outside_boundaries_pre_snap, outside_action_override,
+                      outside_action,
                       province_mismatch, district_mismatch, any_admin_mismatch,
                       snapped_inside_admin, distance_moved_m,
                       distance_to_nearest_district_m, within_snap_distance),
@@ -245,7 +264,7 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
       snapped_inside_admin  = tidyr::replace_na(snapped_inside_admin, FALSE),
       province_mismatch = tidyr::replace_na(province_mismatch, FALSE),
       district_mismatch = tidyr::replace_na(district_mismatch, FALSE),
-      outside_not_snapped = !missing_coords & spatial_admin_missing & !snapped_inside_admin,
+      outside_not_snapped = !missing_coords & outside_boundaries_pre_snap & !snapped_inside_admin,
       dropped = missing_coords | pop_invalid | cases_invalid | outside_not_snapped,
       cleaning_decision = dplyr::case_when(
         missing_coords      ~ "Dropped: missing coordinates",
@@ -303,6 +322,7 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
       reported_province, reported_district, spatial_province, spatial_district,
       lon, lat, total_cases, catchment_pop,
       missing_coords, pop_invalid, spatial_admin_missing,
+      outside_boundaries_pre_snap, outside_action_override, outside_action,
       within_snap_distance, distance_to_nearest_district_m,
       snapped_inside_admin, distance_moved_m,
       province_mismatch, district_mismatch,
@@ -328,7 +348,7 @@ run_upload_qa <- function(mapped_tbl, boundaries, opts = list()) {
       ndec("Dropped: missing coordinates"),
       ndec("Dropped: catchment population missing or <= 0"),
       ndec("Dropped: total_cases missing or negative"),
-      sum(flags$spatial_admin_missing | flags$snapped_inside_admin),
+      sum(flags$outside_boundaries_pre_snap, na.rm = TRUE),
       sum(flags$snapped_inside_admin),
       ndec("Dropped: outside boundaries (not snapped)"),
       sum(flags$province_mismatch | flags$district_mismatch),

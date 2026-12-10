@@ -99,6 +99,10 @@ parse_recovery_payload <- function(payload, now = Sys.time()) {
   fields <- intersect(canonical_fields(), names(data))
   mapped <- apply_mapping(data, stats::setNames(fields, fields))
   if (!mapped$ok) stop(paste(mapped$errors, collapse = " "))
+  # Keep reviewed outside-boundary decisions; run_upload_qa() validates values.
+  if (".outside_action" %in% names(data)) {
+    mapped$data$.outside_action <- as.character(data$.outside_action)
+  }
 
   list(data = mapped$data,
        settings = normalize_recovery_settings(payload$settings),

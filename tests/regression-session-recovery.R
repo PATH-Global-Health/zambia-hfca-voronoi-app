@@ -34,6 +34,15 @@ stopifnot(
   inherits(try(parse_recovery_payload(incomplete, now), silent = TRUE), "try-error")
 )
 
+reviewed <- data
+reviewed$.outside_action <- NA_character_
+reviewed$.outside_action[1] <- "exclude"
+restored_reviewed <- parse_recovery_payload(
+  make_recovery_payload(reviewed, settings, now), now + 60
+)
+stopifnot(identical(restored_reviewed$data$.outside_action,
+                    reviewed$.outside_action))
+
 boundaries <- load_boundaries()
 restored_input <- reactiveVal(NULL)
 testServer(
